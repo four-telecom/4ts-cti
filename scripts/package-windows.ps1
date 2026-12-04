@@ -57,7 +57,15 @@ try {
     }
     if (-not $cmake -or -not (Test-Path $cmake)) { throw "CMake/MSVC not found (install VS 2022 Build Tools with C++ and Windows SDK)" }
     $native = Join-Path $out "native/x64"
-    & $cmake -S platforms/windows -B $native -G "Visual Studio 17 2022" -A x64
+    # Generator of the installed Visual Studio: GitHub's Windows runners no longer have VS 2022. An existing build
+    # folder keeps the generator it was configured with; an unknown version lets CMake pick the newest itself.
+    $generator = @()
+    if (-not (Test-Path (Join-Path $native "CMakeCache.txt")) -and (Test-Path $vswhere)) {
+        $vsVersion = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationVersion
+        $generator = switch -Regex ($vsVersion) { '^17\.' { @("-G", "Visual Studio 17 2022") } '^18\.' { @("-G", "Visual Studio 18 2026") } default { @() } }
+        Write-Host "Visual Studio $vsVersion -> CMake generator: $(if ($generator) { $generator[1] } else { 'CMake default' })"
+    }
+    & $cmake -S platforms/windows -B $native @generator -A x64
     & $cmake --build $native --config $Configuration --target vodiacti
     if ($LASTEXITCODE) { throw "native build failed" }
 
