@@ -1,0 +1,18 @@
+# systemd USER unit (one agent per logged-in user, owns that user's extension).
+# Installed by the .deb/.rpm to /usr/lib/systemd/user/ and enabled globally for all users:
+#   systemctl --user enable --now vodia-cti-agent      (manual)
+# The agent listens on $XDG_RUNTIME_DIR/vodia-cti/control.sock (mode 0600) and waits for
+# ~/.config/vodia-cti/config.json (create it with: vodia-cti setup).
+[Unit]
+Description=4TS CTI agent
+After=network-online.target
+
+[Service]
+Type=notify
+ExecStart=/opt/vodia-cti/vodia-cti-agent --config %h/.config/vodia-cti/config.json
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

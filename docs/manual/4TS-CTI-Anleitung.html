@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4TS CTI für Vodia – Anleitung</title>
+<style>
+  :root { --green:#B1C903; --green-dark:#6F7F00; --ink:#1A171B; --muted:#5D5A60; --line:#E3E5DA; --soft:#F3F5EC; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.6 "Segoe UI", system-ui, sans-serif; color:var(--ink); background:#fff; }
+  header { border-bottom:4px solid var(--green); padding:28px 40px 20px; display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap; }
+  header img { height:34px; }
+  header .meta { color:var(--muted); font-size:13px; text-align:right; }
+  main { max-width:900px; margin:0 auto; padding:8px 40px 40px; }
+  h1 { font-size:30px; margin:28px 0 4px; }
+  .lead { color:var(--muted); font-size:17px; margin:0 0 24px; }
+  h2 { font-size:21px; margin:40px 0 10px; padding-top:12px; border-top:1px solid var(--line); }
+  h2 .no { color:var(--green-dark); margin-right:8px; }
+  h3 { font-size:16px; margin:24px 0 6px; }
+  nav.toc { background:var(--soft); border-left:4px solid var(--green); padding:14px 22px; margin:16px 0 8px; }
+  nav.toc ol { margin:6px 0; padding-left:22px; columns:2; column-gap:32px; }
+  a { color:#4E5A00; }
+  ol.steps > li { margin:6px 0; }
+  table { border-collapse:collapse; width:100%; margin:10px 0 16px; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:8px 10px; border-bottom:1px solid var(--line); }
+  th { background:var(--soft); }
+  code, kbd { font-family:Consolas, monospace; font-size:13px; background:#F2F2F2; padding:1px 5px; border-radius:3px; }
+  kbd { border:1px solid #CCC; }
+  pre { background:#F6F6F4; border:1px solid var(--line); padding:10px 14px; overflow:auto; font-size:13px; }
+  .note, .warn { padding:10px 16px; margin:14px 0; border-radius:4px; }
+  .note { background:var(--soft); border-left:4px solid var(--green); }
+  .warn { background:#FFF6E5; border-left:4px solid #E09A00; }
+  .dot { display:inline-block; width:12px; height:12px; border-radius:50%; vertical-align:-1px; margin-right:6px; }
+  footer { border-top:1px solid var(--line); color:var(--muted); font-size:13px; padding:18px 40px 30px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  @media print {
+    header, main, footer { padding-left:0; padding-right:0; }
+    nav.toc ol { columns:1; }
+    h2 { break-after:avoid; }
+    table, pre, .note, .warn { break-inside:avoid; }
+    a { color:inherit; text-decoration:none; }
+  }
+  @media (max-width:640px) { header, main, footer { padding-left:16px; padding-right:16px; } nav.toc ol { columns:1; } }
+</style>
+</head>
+<body>
+<header>
+  <img src="data:image/png;base64,{{LOGO}}" alt="4 Telecom Services">
+  <div class="meta">4TS CTI für Vodia · Version {{VERSION}}<br>Anleitung für Anwender und Administratoren</div>
+</header>
+<main>
+<h1>4TS CTI für Vodia</h1>
+<p class="lead">Verbindet Ihr Telefon an der Vodia-Telefonanlage mit Windows. Sie wählen am PC, sehen eingehende Anrufe mit Rufnummer und Namen und halten zu jedem Gespräch Notizen fest. Programme mit TAPI-Unterstützung wie CRM, ERP oder Outlook-Wählhilfen können über Ihre Nebenstelle wählen.</p>
+
+<nav class="toc"><strong>Inhalt</strong>
+<ol>
+  <li><a href="#ueberblick">Überblick</a></li>
+  <li><a href="#voraussetzungen">Voraussetzungen</a></li>
+  <li><a href="#installation">Installation</a></li>
+  <li><a href="#einrichtung">Einrichtung</a></li>
+  <li><a href="#bedienung">Bedienung</a></li>
+  <li><a href="#anrufliste">Anrufe und Notizen</a></li>
+  <li><a href="#tapi">TAPI-Programme</a></li>
+  <li><a href="#terminalserver">Terminalserver</a></li>
+  <li><a href="#update">Aktualisieren und Entfernen</a></li>
+  <li><a href="#fehler">Fehlerbehebung</a></li>
+  <li><a href="#sicherheit">Datenschutz und Sicherheit</a></li>
+  <li><a href="#cli">Für Administratoren: Befehlszeile</a></li>
+</ol></nav>
+
+<h2 id="ueberblick"><span class="no">1</span>Überblick</h2>
+<p>Das Paket besteht aus drei Teilen, die gemeinsam installiert werden:</p>
+<table>
+  <tr><th>Teil</th><th>Aufgabe</th></tr>
+  <tr><td><strong>4TS CTI</strong> (Symbol in der Taskleiste)</td><td>Wählen, Auflegen, Anrufanzeige, Anrufliste mit Notizen, Einrichtung.</td></tr>
+  <tr><td><strong>Vodia-CTI-Dienst</strong></td><td>Hält im Hintergrund die verschlüsselte Verbindung zur Telefonanlage, auch wenn niemand angemeldet ist.</td></tr>
+  <tr><td><strong>TAPI-Treiber</strong></td><td>Stellt Ihre Nebenstelle als Telefonleitung in Windows bereit, damit andere Programme darüber wählen können.</td></tr>
+</table>
+<div class="note"><strong>So funktioniert das Wählen:</strong> Wenn Sie am PC eine Nummer wählen, klingelt zuerst <em>Ihr eigenes Telefon</em>. Sobald Sie abheben, verbindet die Telefonanlage Sie mit der gewählten Nummer. Alternativ läuft das Gespräch im Vodia-Webtelefon im Browser (<a href="#geraet">Abschnitt 5</a>). Am schnellsten wählen Sie, indem Sie die Nummer markieren und <kbd>F8</kbd> drücken. Eingehende Anrufe nehmen Sie am Telefon an oder mit einem Klick auf das Anruffenster am PC (<a href="#eingehend">Eingehende Anrufe</a>). Halten und Vermitteln per PC sind in dieser Version nicht möglich.</div>
+
+<h2 id="voraussetzungen"><span class="no">2</span>Voraussetzungen</h2>
+<ul>
+  <li>Windows 10 oder 11 (64 Bit). Terminalserver mit Windows Server 2016 oder neuer (siehe <a href="#terminalserver">Abschnitt 8</a>).</li>
+  <li>Administratorrechte für Installation und Einrichtung, für die tägliche Nutzung nicht.</li>
+  <li>Netzwerkzugriff per HTTPS auf die Vodia-Telefonanlage.</li>
+  <li>Ein Telefon, das an Ihrer Nebenstelle angemeldet ist (Tischtelefon oder Softphone).</li>
+  <li>Für die Anmeldung: Ihre Nebenstelle und das <strong>Web-Passwort</strong> der Nebenstelle. Für Terminalserver stattdessen einen Admin-Login der Telefonanlage.</li>
+</ul>
+
+<h2 id="installation"><span class="no">3</span>Installation</h2>
+<ol class="steps">
+  <li>Doppelklicken Sie auf die Datei <code>4TS-CTI-{{VERSION}}-x64.msi</code>.</li>
+  <li>Klicken Sie im Begrüßungsfenster auf <strong>Weiter</strong>, dann auf <strong>Installieren</strong>, und bestätigen Sie die Windows-Sicherheitsabfrage.</li>
+  <li>Lassen Sie im letzten Fenster <strong>„4TS CTI jetzt starten und einrichten“</strong> angehakt und klicken Sie auf <strong>Fertig stellen</strong>.</li>
+</ol>
+<p>Ob Sie über das <strong>Tischtelefon</strong>, den <strong>Browser</strong> oder die <strong>Vodia Phone App</strong> telefonieren, fragt die Installation nicht ab. Am Anfang wird über das Tischtelefon telefoniert. Umschalten können Sie jederzeit mit einem Linksklick auf das 4TS-CTI-Symbol (siehe <a href="#geraet">Abschnitt 5</a>).</p>
+<p>Das 4TS-CTI-Symbol erscheint unten rechts in der Taskleiste. Falls es in den ausgeblendeten Symbolen landet (Pfeil <kbd>^</kbd>), können Sie es per Maus in die Taskleiste ziehen. Im Startmenü finden Sie unter „4TS CTI für Vodia“ die Einträge <em>4TS CTI</em>, <em>4TS CTI einrichten</em>, <em>4TS CTI Anleitung</em> und <em>4TS CTI Protokolle</em>.</p>
+<div class="note"><strong>Verteilung per Softwareverteilung oder Gruppenrichtlinie:</strong> Ohne Fenster installieren Sie mit <code>msiexec /i 4TS-CTI-{{VERSION}}-x64.msi /qn</code>. Die Einrichtung erfolgt danach einmal pro Rechner über „4TS CTI einrichten“.</div>
+
+<h2 id="einrichtung"><span class="no">4</span>Einrichtung</h2>
+<p>Starten Sie die Einrichtung mit einem Klick auf das 4TS-CTI-Symbol, über Rechtsklick → <strong>Einrichtung …</strong> oder über das Startmenü (<em>4TS CTI einrichten</em>). Die Einrichtung braucht Administratorrechte. Der Assistent prüft die Verbindung, <em>bevor</em> er etwas speichert.</p>
+<h3>Arbeitsplatz (eine Nebenstelle)</h3>
+<ol class="steps">
+  <li><strong>Modus:</strong> „Dieser Arbeitsplatz“.</li>
+  <li><strong>Telefonanlage:</strong> Adresse, z. B. <code>https://pbx.firma.at</code>. Die Domain (Mandant) wird vorgeschlagen und ist meist der Name der Anlage.</li>
+  <li><strong>Nebenstelle:</strong> Ihre Durchwahl, z. B. <code>205</code>. Die Anmeldeart „Konto der Nebenstelle“ ist empfohlen.</li>
+  <li><strong>Passwort:</strong> das Web-Passwort der Nebenstelle. Es wird verschlüsselt auf dem Rechner gespeichert.</li>
+  <li><strong>Test:</strong> Der Assistent meldet sich testweise an. Bei Erfolg klicken Sie auf <strong>Weiter</strong>.</li>
+  <li><strong>Bedienung:</strong> Hier stellen Sie Folgendes ein:
+    <ul>
+      <li>die <em>Wähltaste</em>, Standard <kbd>F8</kbd>,</li>
+      <li>über den Knopf <em>Telefonlinks (tel:) mit 4TS CTI öffnen …</em> die passende Windows-Einstellung (<a href="#tel">Telefonlinks</a>).</li>
+    </ul>
+    Danach auf <strong>Weiter</strong> und <strong>Fertigstellen</strong> klicken.</li>
+</ol>
+<p>Nach wenigen Sekunden wird das Symbol rot (aktiv). Die TAPI-Leitung heißt danach <em>„Vodia Extension 205“</em> oder trägt den Namen, den Sie vergeben haben.</p>
+<h3>Terminalserver (mehrere Benutzer)</h3>
+<p>Siehe <a href="#terminalserver">Abschnitt 8</a>.</p>
+
+<h2 id="bedienung"><span class="no">5</span>Bedienung</h2>
+<h3>Das Symbol in der Taskleiste</h3>
+<table>
+  <tr><th>Farbe</th><th>Bedeutung</th></tr>
+  <tr><td><span class="dot" style="background:#D32F2F"></span>Rot</td><td><strong>Aktiv:</strong> An der Telefonanlage angemeldet. CTI und TAPI sind bereit.</td></tr>
+  <tr><td><span class="dot" style="background:#808080"></span>Grau</td><td><strong>Nicht angemeldet / inaktiv:</strong> noch nicht eingerichtet, Verbindung wird aufgebaut, Anmeldung abgelehnt oder Dienst läuft nicht.</td></tr>
+</table>
+<p>Den genauen Grund zeigen der Tooltip über dem Symbol und die erste Zeile im Rechtsklick-Menü. Bei abgelehnter Anmeldung erscheint außerdem eine Benachrichtigung. Ein Klick darauf öffnet die Einrichtung.</p>
+<p><strong>Linksklick</strong> zeigt nur die Schnellauswahl <em>Telefonieren über</em>: Tischtelefon, Browser oder Vodia Phone App. Ein Klick wechselt sofort. Solange noch nichts eingerichtet ist, öffnet der Linksklick die Einrichtung. Ein <strong>Rechtsklick</strong> zeigt das ganze Menü: Gespräch beenden (nur während eines Gesprächs), Anrufen, Anrufe und Notizen, Telefonieren über, Einrichtung, Optionen, Protokolle, Hilfe, Über 4TS CTI und Beenden.</p>
+<p><strong>Wählfenster:</strong> Das Vodia-CTI-Fenster zum Anrufen öffnet sich standardmäßig nicht von selbst. Unter Rechtsklick → <strong>Optionen …</strong> → <em>Vodia-CTI-Fenster</em> schalten Sie <em>„Wählfenster automatisch anzeigen“</em> ein. Dann öffnet es sich bei <kbd>F8</kbd> ohne markierte Nummer und bei Anrufen über den Browser. Über Rechtsklick → <strong>Anrufen …</strong> erreichen Sie es immer.</p>
+<h3>Anrufen</h3>
+<ol class="steps">
+  <li>Rechtsklick auf das Symbol → <strong>Anrufen …</strong></li>
+  <li>Geben Sie die Rufnummer ein: national, international (<code>+43 …</code>) oder intern. Leerzeichen, Bindestriche und Klammern sind erlaubt.</li>
+  <li><strong>Wählen</strong> klicken. Ihr Telefon klingelt: abheben, die Verbindung wird hergestellt.</li>
+  <li>Mit <strong>Auflegen</strong> beenden Sie das Gespräch auch vom PC aus.</li>
+</ol>
+<h3 id="tel">Telefonlinks auf Webseiten (tel:)</h3>
+<p>Klicken Sie auf einen Telefonlink, z. B. „Jetzt anrufen“ auf einer Webseite oder eine Nummer in einer E-Mail-Signatur. 4TS CTI zeigt dann die Rückfrage <em>„Telefonlink anrufen: +43 …“</em> und wählt nach <strong>Anrufen</strong> über das eingestellte Gerät. Die Rückfrage ist Absicht: So kann keine Webseite ohne Ihr Zutun einen Anruf auslösen. Die Schaltfläche <strong>Anrufen</strong> wird erst nach einem kurzen Moment aktiv, damit ein gerade gedrückter Tastendruck nicht versehentlich bestätigt.</p>
+<p><strong>Einmalig einrichten:</strong> Windows erlaubt Programmen nicht, sich selbst als Standard-App einzutragen. Das legen Sie einmal selbst fest:</p>
+<ol class="steps">
+  <li>Rechtsklick auf das 4TS-CTI-Symbol → <strong>Optionen …</strong> → <em>Telefonlinks</em> → <strong>Windows-Einstellung öffnen …</strong>. Den gleichen Knopf gibt es auch im Einrichtungsassistenten auf der Seite „Bedienung“.</li>
+  <li>Windows 11: bei <strong>tel</strong> „4TS CTI“ auswählen. Windows 10: ganz unten auf <em>„Standard-Apps nach Protokoll auswählen“</em>, dann bei <strong>TEL</strong> „4TS CTI“ auswählen.</li>
+</ol>
+<div class="note"><strong>Für Administratoren, zentral per Gruppenrichtlinie:</strong>
+  <ol>
+    <li>Legen Sie eine Datei <code>Standardzuordnungen.xml</code> mit folgendem Inhalt an:
+      <pre>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;DefaultAssociations&gt;
+  &lt;Association Identifier="tel" ProgId="VodiaCti.Tel" ApplicationName="4TS CTI" /&gt;
+&lt;/DefaultAssociations&gt;</pre></li>
+    <li>Hinterlegen Sie die Datei unter <em>Computerkonfiguration → Administrative Vorlagen → Windows-Komponenten → Datei-Explorer → „Standardzuordnungs-Konfigurationsdatei festlegen“</em>.</li>
+  </ol>
+  Die Zuordnung gilt dann bei der nächsten Anmeldung. Gibt es schon eine Zuordnungsdatei, z. B. für PDF oder Browser, ergänzen Sie dort nur die Zeile für <code>tel</code>.</div>
+<h3 id="f8">Click-to-Dial: Nummer markieren und F8 drücken</h3>
+<p>Markieren Sie eine Rufnummer in einem beliebigen Programm, z. B. im Browser, in Outlook, Word, Excel oder in einer PDF, und drücken Sie <kbd>F8</kbd>. 4TS CTI wählt die Nummer sofort und zeigt eine kurze Bestätigung.</p>
+<ul>
+  <li>Die Markierung darf zusätzlichen Text enthalten, z. B. „Tel.: +43 (0) 664 123 45 67“. Gewählt wird die erste Rufnummer darin.</li>
+  <li>Ist nichts markiert, erscheint nur ein Hinweis. Ist in den Optionen <em>„Wählfenster automatisch anzeigen“</em> eingeschaltet, öffnet <kbd>F8</kbd> stattdessen das Wählfenster. Eine Nummer aus der Zwischenablage wird dort eingetragen, aber nicht automatisch gewählt.</li>
+  <li>Die Taste ändern oder abschalten Sie unter Rechtsklick → <strong>Optionen …</strong> → <em>Wähltaste</em>, zur Auswahl stehen z. B. F6–F12 oder Strg+F8. Ist die Taste schon von einem anderen Programm belegt, meldet 4TS CTI das.</li>
+  <li><strong>Mehr Sicherheit im Browser:</strong> Eine Webseite kann beeinflussen, was beim Drücken von <kbd>F8</kbd> kopiert wird. Wer das ausschließen möchte, schaltet unter Rechtsklick → <strong>Optionen …</strong> <em>„Vor dem Wählen mit der Taste nachfragen“</em> ein. Dann zeigt 4TS CTI die Nummer vor dem Wählen an.</li>
+  <li>Technisch kopiert 4TS CTI die Markierung kurz über die Zwischenablage. Der vorherige Inhalt der Zwischenablage wird danach wiederhergestellt. Ein Browser-Plugin ist dafür nicht nötig.</li>
+</ul>
+<h3 id="geraet">Telefonieren über: Tischtelefon, Browser oder Vodia Phone App</h3>
+<table>
+  <tr><th>Einstellung</th><th>So läuft ein Anruf vom PC</th></tr>
+  <tr><td><strong>Tischtelefon</strong> (Standard)</td><td>Ihr Telefon an der Nebenstelle klingelt zuerst. Sobald Sie abheben, wird die gewählte Nummer angerufen.</td></tr>
+  <tr><td><strong>Browser</strong></td><td>Das Vodia-Webtelefon führt das Gespräch über Headset oder Lautsprecher und Mikrofon am PC. Es läuft <strong>unsichtbar im Hintergrund</strong>. Auflegen: Rechtsklick auf das Symbol → <strong>Gespräch beenden</strong>, oder im Vodia-CTI-Wählfenster, wenn es eingeschaltet ist. Nach dem Gespräch schließt 4TS CTI das Webtelefon wieder.</td></tr>
+</table>
+<div class="note"><strong>Vodia Phone App (Microsoft Store), Einstellung „Vodia Phone App“:</strong> Die Vodia-Softphone-App führt das Gespräch. Sie muss installiert und mit Ihrer Nebenstelle angemeldet sein. 4TS CTI übergibt ihr die Nummer.
+  <ul>
+    <li>Am zuverlässigsten wählen Sie mit <strong>Markieren + <kbd>F8</kbd></strong>.</li>
+    <li>Wählen Sie im Vodia-CTI-Wählfenster oder über „Zurückrufen“, schließt sich das Fenster zuerst und die Nummer geht danach an die App.</li>
+    <li>Bricht ein Anruf nach etwa 2 Sekunden ab, liegt das an der App: Version 6.2.3 hat beim Annehmen von Telefonlinks diesen Fehler. Wählen Sie dann mit F8 oder direkt in der App.</li>
+    <li>4TS CTI stellt in Ihrem Vodia-Konto die Einstellung <em>Präferenzen → „Gespräche führen“</em> automatisch auf <strong>„In dieser App“</strong>. Danach erscheint der Hinweis, die Vodia Phone App neu zu starten, denn eine laufende App übernimmt die Änderung erst dann. Abschalten können Sie das unter Optionen. Die Einstellung gilt für alle Vodia-Apps Ihrer Nebenstelle. Bei „Tischtelefon“ und „Browser“ ändert 4TS CTI sie nicht.</li>
+  </ul></div>
+<div class="note"><strong>Hinweise zum Browser-Modus:</strong> Das Gespräch führt das <strong>Vodia-Webportal</strong> der Telefonanlage. Es läuft in Ihrem Standardbrowser, also Microsoft Edge, Google Chrome oder Mozilla Firefox. 4TS CTI öffnet dafür die Wählseite der Anlage (<code>dial.htm</code>) und erkennt die Version der Anlage selbst: Ältere Vodia-Versionen nutzen stattdessen die Seite <code>makecall.htm</code>.
+  <ul>
+    <li>Melden Sie sich einmal im Browser beim Vodia-Webportal an und lassen Sie die Anmeldung gespeichert. Erlauben Sie dem Browser das Mikrofon.</li>
+    <li>Ist noch eine Anmeldung oder die Mikrofon-Freigabe nötig, zeigt 4TS CTI das Fenster automatisch an. Melden Sie sich dann an, erlauben Sie das Mikrofon und wählen Sie erneut. Ab dann läuft es unsichtbar.</li>
+    <li>Brauchen Sie während des Gesprächs das Tastenfeld, z. B. für ein Sprachmenü, öffnen Sie Rechtsklick → <strong>Anrufen …</strong> und klicken Sie im Vodia-CTI-Wählfenster auf <em>„Webtelefon anzeigen (Tastenfeld)“</em>.</li>
+    <li><strong>Rechtsklick → „Gespräch beenden“</strong> oder „Auflegen“ im Vodia-CTI-Wählfenster beendet das Gespräch zuverlässig über die Telefonanlage.</li>
+    <li>Mit Firefox erscheint das Webtelefon-Fenster beim Wählen kurz und wird dann ausgeblendet. Mit anderen Browsern öffnet es sich sichtbar als normaler Tab.</li>
+  </ul></div>
+<p><strong>Schnell umschalten:</strong> Linksklick auf das Symbol → Tischtelefon / Browser / Vodia Phone App (auch unter Rechtsklick → <strong>Telefonieren über ▸</strong>). Die Auswahl gilt sofort. Das aktive Gerät steht auch in der ersten Menüzeile und im Tooltip, z. B. „Verbunden – über Tischtelefon“.</p>
+<p>Nach der Installation wird über das Tischtelefon telefoniert. Jeder Benutzer wählt sein Gerät selbst, über das Menü oder unter Rechtsklick → <strong>Optionen …</strong> → <em>Telefonieren über</em>. Bei einer Verteilung ohne Fenster können Administratoren einen anderen Standard für den Computer vorgeben, z. B. <code>msiexec /i … /qn DIALDEVICE=browser</code> (erlaubt sind <code>desk</code>, <code>browser</code> und <code>app</code>). In den Optionen gilt die Änderung erst nach <strong>OK</strong>. Die Einstellung gilt für das Wählfenster, Rückrufe aus der Anrufliste, die Taste <kbd>F8</kbd> und <code>tel:</code>-Links. <strong>Outlook und andere TAPI-Programme</strong> wählen ebenfalls über das hier gewählte Gerät (siehe <a href="#tapi-geraet">Anrufe aus Outlook</a>).</p>
+<h3 id="tapi-geraet">Anrufe aus Outlook und anderen TAPI-Programmen</h3>
+<p>Wählen Sie in Outlook bei einem Kontakt <strong>Anrufen</strong>, telefoniert 4TS CTI über das Gerät, das unter <em>Telefonieren über</em> eingestellt ist. Das gilt auch für CRM- und andere TAPI-Programme:</p>
+<ul>
+  <li><strong>Tischtelefon:</strong> Wie bisher klingelt zuerst Ihr Telefon. Nach dem Abheben wird die Nummer gewählt.</li>
+  <li><strong>Browser</strong> oder <strong>Vodia Phone App:</strong> Das Gespräch startet sofort im Webtelefon bzw. in der App. Outlook zeigt den Gesprächszustand an und kann auch wieder auflegen.</li>
+</ul>
+<p>Dafür muss 4TS CTI in der Taskleiste laufen. Läuft es nicht, oder ist Ihr Windows gesperrt bzw. ein anderer Benutzer gerade angemeldet, wählt das Tischtelefon. Auf einem <strong>Terminalserver</strong> fragt 4TS CTI vor jedem solchen Anruf nach, weil Windows dort jedem Benutzer alle Leitungen zeigt. Wer TAPI-Anrufe immer über das Tischtelefon führen möchte, schaltet unter Optionen „Auch Anrufe aus Outlook und anderen TAPI-Programmen über Browser bzw. Vodia Phone App führen“ aus.</p>
+<h3 id="schreibweisen">Rufnummern in jeder Schreibweise</h3>
+<p>4TS CTI bringt jede Rufnummer vor dem Wählen in eine einheitliche Form, egal ob über Tischtelefon, Browser oder App, mit <kbd>F8</kbd>, aus Outlook, über einen Telefonlink oder im Wählfenster. Das gilt für jede Ländervorwahl:</p>
+<table>
+  <tr><th>Schreibweise</th><th>Gewählt wird</th></tr>
+  <tr><td><code>+43 664 1234567</code>, <code>0043 664 1234567</code></td><td><code>+436641234567</code></td></tr>
+  <tr><td><code>+43 (0) 664 1234567</code>, <code>0043 (0)664-123 45 67</code>, <code>(+43) 664 …</code></td><td><code>+436641234567</code></td></tr>
+  <tr><td><code>+49 (0)30 1234567</code>, <code>0041 44 123 45 67</code>, <code>+1 (212) 555-0100</code></td><td><code>+49301234567</code>, <code>+41441234567</code>, <code>+12125550100</code></td></tr>
+  <tr><td><code>0664 1234567</code>, <code>205</code>, <code>*21#</code></td><td>unverändert (national, Nebenstelle, Code)</td></tr>
+</table>
+<p>Die <code>(0)</code> nach der Ländervorwahl entfällt, weil sie aus dem Ausland nicht mitgewählt wird. Eine <code>0</code> ohne Klammern bleibt stehen, denn in manchen Ländern gehört sie zur Nummer (Italien: <code>+39 06 …</code>).</p>
+<h3 id="eingehend">Eingehende Anrufe</h3>
+<p>Bei einem Anruf erscheint rechts unten ein <strong>Anruffenster</strong> mit Namen und Rufnummer. Es bleibt sichtbar, solange es klingelt, auch bei „Nicht stören“ und über Vollbild-Programmen. Die Tastatur bleibt in dem Programm, in dem Sie gerade schreiben.</p>
+<ul>
+  <li><strong>Klick auf das Fenster</strong> oder <strong>Abheben</strong>: Die Telefonanlage lässt das klingelnde Gerät abheben, z. B. Ihr Tischtelefon über Lautsprecher oder Headset. Nicht jedes Telefon erlaubt das. Hebt es nicht ab, zeigt das Fenster einen Hinweis, und Sie heben wie gewohnt am Gerät ab.</li>
+  <li><strong>Ablehnen</strong>: Der Anruf wird abgewiesen (je nach Einstellung der Anlage z. B. zur Mailbox). Ein abgelehnter Anruf wird nicht als verpasst gemeldet.</li>
+  <li><strong>Notiz</strong> öffnet die Anrufliste mit diesem Gespräch. <strong>Kontakt öffnen</strong> öffnet die CRM-Adresse aus den Optionen.</li>
+</ul>
+<p>Das Fenster schließt sich, sobald das Gespräch angenommen ist (auch an einem anderen Gerät) oder endet. Mit dem × schließen Sie nur das Fenster, der Anruf klingelt weiter. Ausschalten: Optionen → <em>„Anruffenster bei eingehenden Anrufen anzeigen“</em>. Dann erscheint stattdessen eine Windows-Benachrichtigung. Verpasste Anrufe werden ebenfalls gemeldet.</p>
+<p>Ab Version 0.4.29 werden auch Anrufe über die Zentrale, eine Sammelnummer oder eine Warteschlange als eingehend erkannt.</p>
+<h3>Optionen</h3>
+<p>Unter Rechtsklick → <strong>Optionen …</strong> legen Sie mit <em>„4TS CTI beim Windows-Start automatisch starten“</em> fest, ob 4TS CTI nach der Anmeldung an Windows startet. Das ist standardmäßig eingeschaltet und gilt für Ihren Windows-Benutzer. Ausgeschaltet starten Sie 4TS CTI bei Bedarf über das Startmenü. Dort trägt es dasselbe Symbol wie in der Taskleiste.</p>
+<p>Außerdem schalten Sie dort die Benachrichtigungen ein oder aus. Außerdem können Sie eine Adresse hinterlegen, die bei einem Klick auf die Benachrichtigung geöffnet wird, z. B. die Kundensuche Ihres CRM: <code>https://crm.firma.at/suche?tel={number}</code>. Die Platzhalter <code>{number}</code> und <code>{name}</code> werden automatisch ersetzt.</p>
+
+<h2 id="anrufliste"><span class="no">6</span>Anrufe und Notizen</h2>
+<p>Rechtsklick → <strong>Anrufe und Notizen …</strong> zeigt alle Gespräche ab dem ersten Klingeln.</p>
+<ul>
+  <li><strong>Filter</strong> Alle / Eingehend / Verpasst / Ausgehend und <strong>Suche</strong> nach Nummer, Name oder Notizinhalt.</li>
+  <li><strong>Gesprächsnotiz:</strong> Gespräch auswählen und unten schreiben. Die Notiz wird automatisch gespeichert, auch während das Gespräch noch läuft.</li>
+  <li><strong>Zurückrufen</strong> wählt die Nummer des ausgewählten Eintrags. Das geht auch per Rechtsklick auf den Eintrag.</li>
+  <li><strong>Nummer kopieren</strong>, <strong>Eintrag löschen</strong> und <strong>Exportieren (CSV)</strong>, z. B. für Excel.</li>
+</ul>
+<p>Die Anrufliste gehört dem jeweiligen Windows-Benutzer, wird verschlüsselt gespeichert und ist für andere Benutzer nicht lesbar.</p>
+
+<h2 id="tapi"><span class="no">7</span>TAPI-Programme</h2>
+<p>In Programmen mit TAPI-Unterstützung wählen Sie als Telefonleitung bzw. TAPI-Gerät <strong>„Vodia Extension &lt;Nebenstelle&gt;“</strong> (oder den vergebenen Namen) aus. Wählen per Klick, Anzeige eingehender Anrufe mit Rufnummer und Auflegen werden unterstützt.</p>
+<div class="note">Nach der ersten Einrichtung oder einer Änderung der Nebenstelle startet der Assistent den Windows-Telefoniedienst neu. Bereits geöffnete TAPI-Programme sollten Sie danach neu starten.</div>
+
+<h2 id="terminalserver"><span class="no">8</span>Terminalserver (mehrere Benutzer)</h2>
+<p>Auf einem Terminalserver gibt es eine TAPI-Leitung pro Nebenstelle. Jeder Windows-Benutzer bekommt seine eigene Nebenstelle zugeordnet.</p>
+<ol class="steps">
+  <li>Installieren Sie das Paket einmal als Administrator auf dem Server (<a href="#installation">Abschnitt 3</a>). Am besten tun Sie das, während keine Benutzer angemeldet sind. Die Taskleisten-App startet dann für jeden Benutzer automatisch.</li>
+  <li>Öffnen Sie die Einrichtung und wählen Sie den Modus <strong>„Terminalserver“</strong>.</li>
+  <li><strong>Telefonanlage</strong> und <strong>Admin-Login</strong> der Anlage angeben. Der Dienst steuert damit alle Nebenstellen. Die Passwörter der einzelnen Nebenstellen werden nicht gebraucht.</li>
+  <li>Tragen Sie in der <strong>Benutzertabelle</strong> je Zeile ein:
+    <ul>
+      <li>den Windows-Benutzer (<code>FIRMA\mueller</code> oder <code>mueller@firma.local</code>; mehrere mit Komma),</li>
+      <li>die Nebenstelle,</li>
+      <li>optional einen Leitungsnamen, z. B. „Vodia 205 Müller“.</li>
+    </ul>
+  </li>
+  <li>Admin-Passwort eingeben und den Test starten. Jede Nebenstelle wird einzeln geprüft (✔ / ✖). Danach speichern und fertig stellen.</li>
+</ol>
+<div class="warn"><strong>Wichtig für TAPI-Programme auf Terminalservern:</strong> Windows teilt dem Telefonie-Treiber nicht mit, welcher Benutzer eine Leitung verwendet. TAPI-Programme sehen deshalb in jeder Sitzung <em>alle</em> Leitungen. Stellen Sie in jedem Programm pro Benutzer die eigene Leitung ein. Aussagekräftige Leitungsnamen helfen dabei. Die Taskleisten-App und <code>tel:</code>-Links zeigen dagegen jedem Benutzer nur seine eigene Nebenstelle.</div>
+<p>Neue Mitarbeiter fügen Sie hinzu, indem Sie die Einrichtung erneut öffnen, eine Zeile ergänzen, testen und speichern.</p>
+
+<h2 id="update"><span class="no">9</span>Aktualisieren und Entfernen</h2>
+<ul>
+  <li><strong>Aktualisieren:</strong> Neue MSI-Version einfach ausführen. Einstellungen, Passwort und Anruflisten bleiben erhalten.</li>
+  <li><strong>Reparieren / Entfernen:</strong> <em>Einstellungen → Apps → Installierte Apps → 4TS CTI für Vodia</em>. Alternativ öffnen Sie die MSI-Datei erneut und wählen <strong>Reparieren</strong> oder <strong>Entfernen</strong>.</li>
+  <li>Beim Entfernen bleiben Konfiguration und Protokolle unter <code>C:\ProgramData\VodiaCti</code> und die Anrufliste unter <code>%APPDATA%\VodiaCti</code> erhalten. Wenn Sie nichts davon mehr brauchen, löschen Sie diese Ordner von Hand.</li>
+</ul>
+
+<h2 id="fehler"><span class="no">10</span>Fehlerbehebung</h2>
+<table>
+  <tr><th>Problem</th><th>Lösung</th></tr>
+  <tr><td>Symbol rot: „Anmeldung fehlgeschlagen“</td><td>Einrichtung öffnen und Nebenstelle und Web-Passwort prüfen. Nach mehreren Fehlversuchen kann die Telefonanlage die Anmeldung vorübergehend sperren. Warten Sie dann einige Minuten.</td></tr>
+  <tr><td>Symbol grau, obwohl bereits eingerichtet</td><td>In <em>services.msc</em> den Dienst „4TS CTI Agent“ starten (Starttyp: Automatisch). Die Einrichtung erledigt das ebenfalls.</td></tr>
+  <tr><td>„Telefonanlage nicht erreichbar“</td><td>Adresse prüfen (mit <code>https://</code>), Netzwerk und Firewall bzw. Proxy prüfen. Die Anlage muss ein gültiges Zertifikat haben, ungültige Zertifikate werden aus Sicherheitsgründen abgelehnt.</td></tr>
+  <tr><td>Beim Wählen klingelt das eigene Telefon nicht</td><td>Ist das Telefon an der richtigen Nebenstelle angemeldet? Sind Rufumleitung oder „Nicht stören“ aktiv?</td></tr>
+  <tr><td>TAPI-Programm findet keine Vodia-Leitung</td><td>Programm neu starten. Hilft das nicht, Einrichtung öffnen und mit „Telefoniedienst neu starten“ abschließen.</td></tr>
+  <tr><td><kbd>F8</kbd> reagiert nicht</td><td>Läuft 4TS CTI (Symbol in der Taskleiste)? Ist die Taste in den Optionen aktiviert, oder belegt sie ein anderes Programm? Dann eine andere Taste wählen. In Programmen, die mit Administratorrechten laufen, kann die Markierung nicht gelesen werden.</td></tr>
+  <tr><td>Browser-Modus: Meldung „media error“</td><td>Der Browser bekommt keinen Zugriff auf das Mikrofon.
+    <ol>
+      <li>Im Browser auf das Schloss-Symbol links neben der Adresse der Telefonanlage klicken und unter <em>Berechtigungen / Website-Einstellungen</em> das <strong>Mikrofon auf „Zulassen“</strong> stellen.</li>
+      <li>In Windows unter <em>Einstellungen → Datenschutz (und Sicherheit) → Mikrofon</em> Folgendes einschalten: den Zugriff auf das Mikrofon, „Apps den Zugriff erlauben“ und „Desktop-Apps den Zugriff erlauben“.</li>
+      <li>Headset anschließen und unter <em>Einstellungen → System → Sound</em> als Eingabegerät wählen.</li>
+    </ol>
+    Danach das Webtelefon-Fenster schließen und noch einmal wählen.</td></tr>
+  <tr><td>Browser-Modus: Webtelefon fragt jedes Mal nach dem Login</td><td>Beim Anmelden „Anmeldung merken“ setzen. Browserdaten für die Adresse der Telefonanlage nicht automatisch löschen lassen.</td></tr>
+  <tr><td>Kein Anruffenster bei Anrufen</td><td>Rechtsklick → Optionen → „Anruffenster bei eingehenden Anrufen anzeigen“ einschalten. Das Symbol muss rot sein (angemeldet).</td></tr>
+  <tr><td>Klick auf das Anruffenster hebt nicht ab</td><td>Das Telefon erlaubt das Abheben aus der Ferne nicht (Einstellung am Telefon bzw. in der Telefonanlage). Am Gerät abheben.</td></tr>
+  <tr><td>Keine Benachrichtigung bei Anrufen</td><td>Rechtsklick → Optionen → Benachrichtigung einschalten. Unter Windows <em>Einstellungen → System → Benachrichtigungen</em> darf „Nicht stören“ nicht aktiv sein.</td></tr>
+  <tr><td>Weitere Analyse</td><td>Startmenü → <em>4TS CTI Protokolle</em>. Die Protokolle enthalten keine Passwörter. Für den Support können Sie mit <code>vodia-cti diag export</code> einen bereinigten Diagnosebericht erstellen.</td></tr>
+</table>
+
+<h2 id="sicherheit"><span class="no">11</span>Datenschutz und Sicherheit</h2>
+<ul>
+  <li>Passwörter werden mit Windows-Verschlüsselung (DPAPI) gespeichert, nie im Klartext, nie in Protokollen und nie in der Konfigurationsdatei.</li>
+  <li>Die Verbindung zur Telefonanlage läuft ausschließlich verschlüsselt (HTTPS/WSS) mit vollständiger Zertifikatsprüfung.</li>
+  <li>Programme und Benutzer greifen auf den Dienst nur lokal und nur mit Berechtigung zu. Auf Terminalservern sieht jeder Benutzer in der Taskleisten-App nur die eigene Nebenstelle.</li>
+  <li>Anruflisten und Notizen bleiben lokal beim jeweiligen Benutzer und werden nicht an Dritte übertragen.</li>
+</ul>
+
+<h2 id="cli"><span class="no">12</span>Für Administratoren: Befehlszeile</h2>
+<pre>vodia-cti status            Verbindungsstatus und Nebenstelle
+vodia-cti calls             laufende Gespräche
+vodia-cti monitor           Ereignisse live anzeigen
+vodia-cti dial +431234567   Anruf starten (mit Rückfrage)
+vodia-cti test-connection   Anmeldung direkt an der Telefonanlage prüfen
+vodia-cti config show       aktuelle Konfiguration (ohne Passwort)
+vodia-cti diag export       bereinigter Diagnosebericht für den Support</pre>
+<p>Konfiguration: <code>C:\ProgramData\VodiaCti\config.json</code> · Protokolle: <code>C:\ProgramData\VodiaCti\logs</code></p>
+</main>
+<footer>
+  <span>© 2026 Four Telecom. Lizenz: Apache-2.0</span>
+  <span>4TS CTI für Vodia · Version {{VERSION}}</span>
+</footer>
+</body>
+</html>

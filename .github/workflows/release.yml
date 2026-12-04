@@ -1,0 +1,111 @@
+# Release build: runs when a version tag (v<version>, e.g. v0.4.28) is pushed.
+# Everything runs on GitHub-hosted runners, from the tagged commit (SignPath Foundation requirement).
+# Signing: SignPath (free for open source, certificate by SignPath Foundation), see CODE_SIGNING_POLICY.md.
+# Until SignPath is set up (repository variable SIGNPATH_ORGANIZATION_ID empty) the release is published unsigned.
+#
+# Repository settings (Settings → Secrets and variables → Actions):
+#   secret    SIGNPATH_API_TOKEN            API token of the SignPath CI user (submitter)
+#   variables SIGNPATH_ORGANIZATION_ID      SignPath organization ID
+#             SIGNPATH_PROJECT_SLUG         e.g. 4ts-cti
+#             SIGNPATH_SIGNING_POLICY_SLUG  e.g. release-signing
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write   # create the GitHub release
+  actions: read     # SignPath reads the uploaded artifact
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Check that the tag matches the version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content -Encoding UTF8 Directory.Build.props
+          $version = ($props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          if ("v$version" -ne "${{ github.ref_name }}") { throw "Tag ${{ github.ref_name }} does not match version $version in Directory.Build.props" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Restore tools (WiX)
+        run: dotnet tool restore
+
+      - name: Tests
+        run: |
+          dotnet test tests/unit/Vodia.Cti.Tests -c Release
+          dotnet test tests/ui/Vodia.Cti.Tray.UiTests -c Release
+
+      - name: Build the installer (unsigned; SignPath signs it in the next steps)
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -OutputPath dist
+
+      - name: Upload the unsigned installer for SignPath
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: dist/4TS-CTI-${{ steps.version.outputs.version }}-x64.msi
+          if-no-files-found: error
+
+      - name: Sign with SignPath (programs inside the MSI, then the MSI)
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: default
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 86400   # an approver confirms each signing request by hand
+          output-artifact-directory: signed
+          parameters: |
+            version: ${{ toJSON(steps.version.outputs.version) }}
+
+      - name: Check signatures and collect release files
+        id: files
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $out = New-Item -ItemType Directory -Force release
+          $signed = Get-ChildItem signed -Filter "4TS-CTI-$version-x64.msi" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($signed) {
+            $sig = Get-AuthenticodeSignature $signed.FullName
+            if ($sig.Status -ne "Valid") { throw "MSI signature is $($sig.Status)" }
+            Copy-Item $signed.FullName $out
+            "signed=true" >> $env:GITHUB_OUTPUT
+          } else {
+            if ("${{ vars.SIGNPATH_ORGANIZATION_ID }}" -ne "") { throw "SignPath is configured but returned no signed MSI" }
+            Copy-Item "dist/4TS-CTI-$version-x64.msi" $out
+            "signed=false" >> $env:GITHUB_OUTPUT
+          }
+          Copy-Item "dist/4TS-CTI-Anleitung-$version.pdf" $out -ErrorAction SilentlyContinue
+          Get-ChildItem $out -File | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name } |
+            Set-Content -Encoding ascii (Join-Path $out "SHA256SUMS.txt")
+
+      - name: Publish the GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $note = if ("${{ steps.files.outputs.signed }}" -eq "true") {
+            "Signed Windows installer. Free code signing provided by SignPath.io, certificate by SignPath Foundation (see CODE_SIGNING_POLICY.md)."
+          } else {
+            "Windows installer, NOT signed yet (code signing via SignPath is being set up). Windows SmartScreen may warn."
+          }
+          gh release create "${{ github.ref_name }}" (Get-ChildItem release -File).FullName --title "4TS CTI für Vodia $version" --notes "$note`n`nSHA-256 checksums: SHA256SUMS.txt. Code signing policy: CODE_SIGNING_POLICY.md"

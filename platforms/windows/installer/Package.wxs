@@ -1,0 +1,234 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  4TS CTI für Vodia – MSI (WiX Toolset v4). Built by scripts/package-windows.ps1.
+  Payload (PayloadDir): vodiacti.tsp, vodia-cti-agent.exe, vodia-cti.exe, vodia-tspsetup.exe, VodiaCtiTray.exe
+
+  Install:   msiexec /i 4TS-CTI-<ver>-x64.msi [EXTENSION=101] [LINENAME="..."]   (or double-click)
+  Then:      the tray app starts and opens the guided setup (also: Start menu "4TS CTI einrichten")
+
+  Order on install:  files → service installed+started (waits for configuration) → TSP registered via lineAddProvider
+  Order on removal:  service stopped → TSP removed via lineRemoveProvider → files removed
+  The TSP is registered ONLY through the documented TAPI API (no telephony registry manipulation).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="4TS CTI für Vodia"
+           Manufacturer="Four Telecom"
+           Version="$(var.Version)"
+           UpgradeCode="7E3F8C2A-4B5D-4E6F-9A1B-2C3D4E5F6A7B"
+           Scope="perMachine"
+           InstallerVersion="500">
+
+    <MajorUpgrade DowngradeErrorMessage="Eine neuere Version von [ProductName] ist bereits installiert." Schedule="afterInstallInitialize" />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- 64-bit TSP is required on 64-bit Windows: TapiSrv is a 64-bit service. -->
+    <Launch Condition="VersionNT64" Message="[ProductName] benötigt ein 64-Bit-Windows 10/11 oder Windows Server 2016 und neuer." />
+    <Launch Condition="Privileged" Message="Für die Installation des Telefonie-Treibers sind Administratorrechte nötig." />
+
+    <!-- Machine default dial device for calls started from the PC: desk | browser | app. No installer dialog:
+         every user switches it with one click (left click on the tray icon). Administrators may still preset it
+         for silent deployments (msiexec ... DIALDEVICE=browser). An earlier value is kept on upgrades. -->
+    <Property Id="DIALDEVICE" Value="desk" Secure="yes">
+      <RegistrySearch Id="DialDeviceSearch" Root="HKLM" Key="SOFTWARE\VodiaUniversalCti" Name="DialDevice" Type="raw" Bitness="always64" />
+    </Property>
+    <!-- Only the three known values reach HKLM; anything else (typo, garbage from the command line) becomes "desk". -->
+    <SetProperty Id="DIALDEVICE" Value="desk" Before="CostInitialize" Sequence="both"
+                 Condition="DIALDEVICE ~&lt;&gt; &quot;desk&quot; AND DIALDEVICE ~&lt;&gt; &quot;browser&quot; AND DIALDEVICE ~&lt;&gt; &quot;app&quot;" />
+    <Property Id="EXTENSION" Secure="yes" />
+    <Property Id="LINENAME" Secure="yes" />
+    <Property Id="ARPCOMMENTS" Value="TAPI-Treiber und Anrufsteuerung für die Vodia-Telefonanlage. © 2026 Four Telecom" />
+    <Property Id="ARPCONTACT" Value="Four Telecom" />
+    <Icon Id="AppIcon" SourceFile="$(var.BrandingDir)\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="4TS CTI">
+        <Directory Id="HELPFOLDER" Name="Hilfe" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="System64Folder" />
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="VodiaCti">
+        <Directory Id="LOGFOLDER" Name="logs" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MENUFOLDER" Name="4TS CTI" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="Agent" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F801">
+        <File Id="AgentExe" Source="$(var.PayloadDir)\vodia-cti-agent.exe" KeyPath="yes" />
+        <ServiceInstall Id="AgentService" Name="VodiaCtiAgent" DisplayName="4TS CTI Agent"
+                        Description="Connects the Vodia PBX extension to the Windows telephony service (TAPI)."
+                        Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT AUTHORITY\LocalService"
+                        Arguments="--config &quot;[DATAFOLDER]config.json&quot;" Vital="yes">
+          <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart" RestartServiceDelayInSeconds="10" ResetPeriodInDays="1" />
+        </ServiceInstall>
+        <!-- The agent starts without configuration and waits for "vodia-cti setup". -->
+        <ServiceControl Id="AgentControl" Name="VodiaCtiAgent" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+      <Component Id="Cli" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F802">
+        <File Id="CliExe" Source="$(var.PayloadDir)\vodia-cti.exe" KeyPath="yes" />
+        <Environment Id="PathEntry" Name="PATH" Value="[INSTALLFOLDER]" Part="last" Action="set" System="yes" />
+      </Component>
+      <Component Id="LaunchShortcut" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F80C">
+        <!-- Started by the installer after "Fertig stellen": tray + guided setup if not configured yet. -->
+        <Shortcut Id="AfterInstallShortcut" Name="4TS CTI starten" Description="4TS CTI starten (öffnet die Einrichtung, falls noch nicht eingerichtet)"
+                  Target="[INSTALLFOLDER]VodiaCtiTray.exe" Arguments="--after-install" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\VodiaUniversalCti" Name="LaunchShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+      <Component Id="DialSettings" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F80B">
+        <!-- Machine default read by the tray app and vodia-cti (users can override it in the options). -->
+        <RegistryValue Root="HKLM" Key="SOFTWARE\VodiaUniversalCti" Name="DialDevice" Type="string" Value="[DIALDEVICE]" KeyPath="yes" />
+      </Component>
+      <Component Id="TspSetup" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F803">
+        <File Id="TspSetupExe" Source="$(var.PayloadDir)\vodia-tspsetup.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="Tray" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F809">
+        <File Id="TrayExe" Source="$(var.PayloadDir)\VodiaCtiTray.exe" KeyPath="yes" />
+        <!-- Notification-area app for every user at logon. -->
+        <!-- Argument "autostart": each user can switch the start with Windows off (4TS CTI > Optionen); the tray then exits at once. -->
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Microsoft\Windows\CurrentVersion\Run" Name="VodiaCtiTray" Type="string" Value="&quot;[INSTALLFOLDER]VodiaCtiTray.exe&quot; --autostart" />
+        <!-- tel: links. Registered as a candidate only ("Default apps" / "by protocol" > TEL > 4TS CTI);
+             Windows lets only the user (or the "default associations" group policy) choose the default.
+             The tray app asks before every call (VodiaCtiTray.exe tel-mode with confirmation). -->
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel" Value="4TS CTI Telefonlink" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel" Name="FriendlyTypeName" Value="4TS CTI Telefonlink" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel\DefaultIcon" Value="&quot;[INSTALLFOLDER]VodiaCtiTray.exe&quot;,0" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel\Application" Name="ApplicationName" Value="4TS CTI" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel\Application" Name="ApplicationDescription" Value="Anrufen über Ihre Vodia-Nebenstelle" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel\Application" Name="ApplicationCompany" Value="Four Telecom" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel\Application" Name="ApplicationIcon" Value="&quot;[INSTALLFOLDER]VodiaCtiTray.exe&quot;,0" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\Classes\VodiaCti.Tel\shell\open\command" Value="&quot;[INSTALLFOLDER]VodiaCtiTray.exe&quot; --tel &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\VodiaUniversalCti\Capabilities" Name="ApplicationName" Value="4TS CTI" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\VodiaUniversalCti\Capabilities" Name="ApplicationDescription" Value="Anrufen über Ihre Vodia-Nebenstelle (Four Telecom)" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\VodiaUniversalCti\Capabilities" Name="ApplicationIcon" Value="&quot;[INSTALLFOLDER]VodiaCtiTray.exe&quot;,0" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\VodiaUniversalCti\Capabilities\URLAssociations" Name="tel" Value="VodiaCti.Tel" Type="string" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\RegisteredApplications" Name="4TS CTI" Value="SOFTWARE\VodiaUniversalCti\Capabilities" Type="string" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="Shortcuts" Directory="MENUFOLDER">
+      <Component Id="MenuShortcuts" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F808">
+        <Shortcut Id="TrayShortcut" Name="4TS CTI" Description="Anrufen und Anrufanzeige (Symbol in der Taskleiste)"
+                  Target="[INSTALLFOLDER]VodiaCtiTray.exe" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="SetupShortcut" Name="4TS CTI einrichten" Description="Geführte Einrichtung der Vodia-Nebenstelle"
+                  Target="[INSTALLFOLDER]VodiaCtiTray.exe" Arguments="--setup" WorkingDirectory="INSTALLFOLDER" />
+        <Shortcut Id="LogsShortcut" Name="4TS CTI Protokolle" Target="[LOGFOLDER]" />
+        <Shortcut Id="HelpShortcut" Name="4TS CTI Anleitung" Description="Anleitung und Hilfe (Four Telecom)" Target="[#HelpHtml]" />
+        <RemoveFolder Id="RemoveMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKLM" Key="SOFTWARE\VodiaUniversalCti" Name="MenuInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="HelpFiles" Directory="HELPFOLDER">
+      <Component Id="Help" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F80A">
+        <File Id="HelpHtml" Source="$(var.HelpDir)\4TS-CTI-Anleitung.html" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="TspFiles" Directory="System64Folder">
+      <Component Id="Tsp" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F804">
+        <File Id="TspDll" Source="$(var.PayloadDir)\vodiacti.tsp" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="DataFolders">
+      <Component Id="DataFolderAcl" Directory="DATAFOLDER" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F805">
+        <CreateFolder>
+          <!-- Agent (LocalService) reads config; users may read config but not change it.
+               Protected DACL (P) and owner Administrators: %ProgramData% lets every user create files and
+               folders, and those inherited rights must not reach this folder (config.json, credentials\). -->
+          <PermissionEx Sddl="O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;LS)(A;OICI;0x1200a9;;;BU)" />
+        </CreateFolder>
+      </Component>
+      <Component Id="LogFolderAcl" Directory="LOGFOLDER" Guid="1B2C3D4E-5F60-4718-92A3-B4C5D6E7F806">
+        <CreateFolder>
+          <!-- Agent writes its logs (modify), users may read them; protected like DATAFOLDER. -->
+          <PermissionEx Sddl="O:BAG:SYD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;LS)(A;OICI;0x1200a9;;;BU)" />
+        </CreateFolder>
+      </Component>
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="4TS CTI für Vodia" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="Shortcuts" />
+      <ComponentGroupRef Id="HelpFiles" />
+      <ComponentGroupRef Id="TspFiles" />
+      <ComponentGroupRef Id="DataFolders" />
+    </Feature>
+
+    <!-- Documented registration: lineAddProvider / lineRemoveProvider (see vodia-tspsetup). -->
+    <SetProperty Id="RegisterTsp" Value="&quot;[INSTALLFOLDER]vodia-tspsetup.exe&quot; install --extension &quot;[EXTENSION]&quot; --line-name &quot;[LINENAME]&quot; --config-tool &quot;[INSTALLFOLDER]VodiaCtiTray.exe&quot; --config-tool-args &quot;--setup&quot;" Before="RegisterTsp" Sequence="execute" />
+    <CustomAction Id="RegisterTsp" DllEntry="WixQuietExec64" BinaryRef="Wix4UtilCA_X64" Execute="deferred" Impersonate="no" Return="check" />
+    <SetProperty Id="UnregisterTsp" Value="&quot;[INSTALLFOLDER]vodia-tspsetup.exe&quot; remove" Before="UnregisterTsp" Sequence="execute" />
+    <CustomAction Id="UnregisterTsp" DllEntry="WixQuietExec64" BinaryRef="Wix4UtilCA_X64" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <!-- Running tray instances (any session) are closed before files are replaced or removed. -->
+    <util:CloseApplication Id="CloseTray" Target="VodiaCtiTray.exe" CloseMessage="yes" TerminateProcess="0" RebootPrompt="no" Timeout="3" />
+
+    <!-- Graphical installer (German, Four Telecom branding):
+         Welcome → Ready → Progress → Finish (option: start 4TS CTI, which opens the guided setup).
+         Maintenance (Apps & Features / MSI again): Repair or Remove. -->
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BrandingDir)\WixUIBanner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.BrandingDir)\WixUIDialog.bmp" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="4TS CTI jetzt starten und einrichten" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALTEXT" Value="Das 4TS-CTI-Symbol erscheint unten rechts in der Taskleiste. Ein Klick darauf startet die geführte Einrichtung. Die Anleitung finden Sie im Startmenü unter „4TS CTI Anleitung“.&#10;&#10;© 2026 Four Telecom" />
+
+    <!-- Start the tray app as the installing user; it opens the guided setup itself. -->
+    <!-- Argument "after-install": tray starts for the installing user and, if nothing is configured yet,
+         opens the guided setup right away (one UAC prompt). Upgrades keep the existing configuration. -->
+    <!-- EXE custom actions (FileRef or Directory+ExeCommand) fail from the exit dialog with error 1631
+         (verified 0.4.3-0.4.5). WixShellExec works but cannot pass arguments, so it opens a shortcut in the
+         program folder that carries the argument. -->
+    <Property Id="WixShellExecTarget" Value="[INSTALLFOLDER]4TS CTI starten.lnk" />
+    <CustomAction Id="LaunchTray" DllEntry="WixShellExec" BinaryRef="Wix4UtilCA_X64" Impersonate="yes" Return="ignore" />
+
+    <UI Id="VodiaUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Segoe UI" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Segoe UI" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Segoe UI" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+      <DialogRef Id="VerifyReadyDlg" />
+      <DialogRef Id="MaintenanceWelcomeDlg" />
+      <DialogRef Id="MaintenanceTypeDlg" />
+      <DialogRef Id="ExitDialog" />
+
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchTray" Order="1"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed AND NOT REMOVE" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="NOT Installed" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed AND PATCH" />
+
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="1" Condition="NOT Installed" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed AND NOT PATCH" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="Installed AND PATCH" />
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+    </UI>
+    <UIRef Id="WixUI_Common" />
+    <UIRef Id="WixUI_ErrorProgressText" />
+
+    <InstallExecuteSequence>
+      <Custom Action="UnregisterTsp" Before="RemoveFiles" Condition="REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RegisterTsp" After="InstallServices" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

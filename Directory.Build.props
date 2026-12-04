@@ -1,0 +1,32 @@
+<Project>
+  <!--
+    Common settings for all .NET projects.
+    Build output goes to ./artifacts (bin/obj per project). Set VODIA_CTI_ARTIFACTS to a short
+    directory (e.g. C:\b\vcti) when the checkout lives in a very deep path, to stay below MAX_PATH.
+  -->
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath Condition="'$(VODIA_CTI_ARTIFACTS)' != ''">$(VODIA_CTI_ARTIFACTS)</ArtifactsPath>
+    <ArtifactsPath Condition="'$(VODIA_CTI_ARTIFACTS)' == ''">$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <!-- One version for every file (also platforms/windows/tapi-tsp/src/vodiacti.rc – checked by package-windows.ps1).
+         Code signing (SignPath) requires the same product name and product version in all signed files. -->
+    <Version>0.4.29</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Company>Four Telecom</Company>
+    <Authors>Four Telecom</Authors>
+    <Copyright>© 2026 Four Telecom. Lizenz: Apache-2.0</Copyright>
+    <Product>4TS CTI für Vodia</Product>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- All supported publish targets, declared for every project so that RID-specific publish
+         (dotnet publish -r ...) restores against the same lock files as a plain build. -->
+    <RuntimeIdentifiers>win-x64;linux-x64;linux-arm64;osx-x64;osx-arm64</RuntimeIdentifiers>
+    <!-- Linux/macOS packages must not depend on a distribution-specific libicu version. -->
+    <InvariantGlobalization Condition="'$(RuntimeIdentifier)' != '' and !$(RuntimeIdentifier.StartsWith('win'))">true</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

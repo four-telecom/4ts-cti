@@ -1,0 +1,37 @@
+; Exports of the 4TS CTI für Vodia – TAPI Telephony Service Provider.
+; Functions that are not listed are not supported; TAPI then returns LINEERR_OPERATIONUNAVAIL.
+LIBRARY vodiacti.tsp
+EXPORTS
+    TSPI_lineNegotiateTSPIVersion
+    TSPI_providerEnumDevices
+    TSPI_providerInit
+    TSPI_providerShutdown
+    TSPI_lineGetDevCaps
+    TSPI_lineGetAddressCaps
+    TSPI_lineGetAddressID
+    TSPI_lineGetNumAddressIDs
+    TSPI_lineGetAddressStatus
+    TSPI_lineGetLineDevStatus
+    TSPI_lineSetStatusMessages
+    TSPI_lineGetID
+    TSPI_lineOpen
+    TSPI_lineClose
+    TSPI_lineSetDefaultMediaDetection
+    TSPI_lineConditionalMediaDetection
+    TSPI_lineMakeCall
+    TSPI_lineDrop
+    TSPI_lineCloseCall
+    TSPI_lineAnswer
+    TSPI_lineHold
+    TSPI_lineUnhold
+    TSPI_lineBlindTransfer
+    TSPI_lineGetCallAddressID
+    TSPI_lineSetAppSpecific
+    TSPI_lineGetCallInfo
+    TSPI_lineGetCallStatus
+    TSPI_providerUIIdentify
+    TSPI_providerInstall
+    TSPI_providerRemove
+    TUISPI_providerInstall
+    TUISPI_providerRemove
+    TUISPI_providerConfig

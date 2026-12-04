@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Declared so restore/lock files are identical for build and single-file publish. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <PublishSingleFile>true</PublishSingleFile>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>vodia-tspsetup</AssemblyName>
+    <ApplicationIcon>..\..\..\..\assets\branding\app.ico</ApplicationIcon>
+    <!-- Must match the bitness of the OS telephony registration (x64 on 64-bit Windows). -->
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+</Project>

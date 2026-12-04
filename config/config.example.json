@@ -1,0 +1,37 @@
+{
+  // Example configuration – fictitious values only. Credentials are NEVER stored here:
+  // use "vodia-cti credentials set" (Windows: DPAPI, Linux: Secret Service).
+  "pbx": {
+    "server": "https://pbx.example.com",
+    "domain": "example.com",
+    "extension": "101",
+    // optional, defaults to "<extension>@<domain>"; for adminDelegatedSession/basic: the admin account
+    "username": null,
+    // userSession | adminDelegatedSession | basic
+    "auth": "userSession"
+  },
+  "connection": {
+    // cti (mode A) | sip (mode B, phase 4 – not implemented yet)
+    "mode": "cti",
+    "autoReconnect": true,
+    // auto | webSocket | polling
+    "events": "auto",
+    "reconnectInitialSeconds": 2,
+    "reconnectMaxSeconds": 60,
+    "requestTimeoutSeconds": 10,
+    "heartbeatSeconds": 30,
+    "pollIntervalSeconds": 3
+  },
+  "tapi": {
+    "lineName": "Vodia Extension 101"
+  },
+  "logging": {
+    "level": "Information",
+    "retentionDays": 7,
+    "directory": null
+  },
+  "ipc": {
+    // Windows SIDs (besides SYSTEM/Administrators) that may use the control pipe (CLI, tel: handler)
+    "allowedUserSids": []
+  }
+}

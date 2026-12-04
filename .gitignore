@@ -1,0 +1,14 @@
+artifacts/
+dist/
+build/
+bin/
+obj/
+TestResults/
+*.user
+*.suo
+.vs/
+*.msi
+*.wixpdb
+# Never commit real configuration or diagnostics
+config/config.json
+*diagnostics*.txt

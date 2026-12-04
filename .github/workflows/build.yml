@@ -1,0 +1,46 @@
+# Build and test every change (pushes to main and pull requests). Nothing is signed or published here.
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore tools (WiX)
+        run: dotnet tool restore
+
+      - name: Unit and integration tests (mock PBX)
+        run: dotnet test tests/unit/Vodia.Cti.Tests -c Release --logger "trx" --results-directory TestResults
+
+      - name: UI tests (tray app windows)
+        run: dotnet test tests/ui/Vodia.Cti.Tray.UiTests -c Release --logger "trx" --results-directory TestResults
+
+      - name: Build the installer (unsigned)
+        shell: pwsh
+        run: ./scripts/package-windows.ps1 -OutputPath dist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-output
+          path: |
+            dist/*.msi
+            dist/*.pdf
+            TestResults/
+          retention-days: 7

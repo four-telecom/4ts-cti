@@ -1,0 +1,10 @@
+[Desktop Entry]
+# tel: URI handler. Make it the default with:
+#   xdg-mime default vodia-cti-tel.desktop x-scheme-handler/tel
+Type=Application
+Name=4TS CTI – Call
+Name[de]=4TS CTI – Anrufen
+Exec=/opt/vodia-cti/vodia-cti tel %u
+Terminal=true
+NoDisplay=true
+MimeType=x-scheme-handler/tel;

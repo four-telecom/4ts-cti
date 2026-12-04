@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\Vodia.Cti.Core\Vodia.Cti.Core.csproj" />
+    <ProjectReference Include="..\..\providers\Vodia.Cti.Providers.Vodia\Vodia.Cti.Providers.Vodia.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- PublishSingleFile declared here (not globally) so only apps get the single-file analyzers; RIDs come from Directory.Build.props. -->
+    <PublishSingleFile>true</PublishSingleFile><AssemblyName>vodia-cti</AssemblyName>
+    <ApplicationIcon>..\..\assets\branding\app.ico</ApplicationIcon>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
+

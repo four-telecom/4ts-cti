@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- Windows SDK projection for Windows.System.Launcher (hand tel: to the Vodia Phone app).
+         Still runs on older Windows: those calls are guarded by OperatingSystem.IsWindowsVersionAtLeast. -->
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.14393.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>VodiaCtiTray</AssemblyName>
+    <!-- File description = name Windows shows e.g. under "Default apps". -->
+    <AssemblyTitle>4TS CTI</AssemblyTitle>
+    <!-- Product name comes from Directory.Build.props: the same in every signed file (SignPath metadata rule). -->
+    <!-- Program / Start menu icon = the tray icon (red handset), so the app looks the same everywhere. -->
+    <ApplicationIcon>..\..\assets\branding\tray-active.ico</ApplicationIcon>
+    <RootNamespace>Vodia.Cti.Tray</RootNamespace>
+    <PublishSingleFile>true</PublishSingleFile>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <!-- Windows only: RIDs from Directory.Build.props narrowed to Windows. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\core\Vodia.Cti.Core\Vodia.Cti.Core.csproj" />
+    <ProjectReference Include="..\..\providers\Vodia.Cti.Providers.Vodia\Vodia.Cti.Providers.Vodia.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\branding\logo-4telecom.png" LogicalName="Branding.Logo.png" />
+    <EmbeddedResource Include="..\..\assets\branding\app.ico" LogicalName="Branding.App.ico" />
+    <EmbeddedResource Include="..\..\assets\branding\tray-active.ico" LogicalName="Branding.TrayActive.ico" />
+    <EmbeddedResource Include="..\..\assets\branding\tray-inactive.ico" LogicalName="Branding.TrayInactive.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Vodia.Cti.Tray.UiTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="8.0.1" />
+  </ItemGroup>
+
+</Project>

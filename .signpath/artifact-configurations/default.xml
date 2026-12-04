@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration for the Windows release (used by .github/workflows/release.yml).
+  The uploaded GitHub artifact is a ZIP that contains the MSI. SignPath signs the five programs built from this
+  repository inside the MSI, then the MSI itself. Every program must carry the product name "4TS CTI für Vodia"
+  and the release version (SignPath Foundation metadata rule); Directory.Build.props and vodiacti.rc set both,
+  and scripts/package-windows.ps1 fails the build if they differ.
+  Check this file with SignPath's artifact configuration test (upload an unsigned MSI) before the first release.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <msi-file path="4TS-CTI-*-x64.msi">
+      <pe-file-set product-name="4TS CTI für Vodia" product-version="${version}">
+        <include path="**/VodiaCtiTray.exe" />
+        <include path="**/vodia-cti-agent.exe" />
+        <include path="**/vodia-cti.exe" />
+        <include path="**/vodia-tspsetup.exe" />
+        <include path="**/vodiacti.tsp" />
+        <for-each>
+          <authenticode-sign />
+        </for-each>
+      </pe-file-set>
+      <authenticode-sign />
+    </msi-file>
+  </zip-file>
+</artifact-configuration>
